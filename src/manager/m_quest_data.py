@@ -210,6 +210,27 @@ class DataManager(Manager):
             str(entry.get("name", "")) for entry in region_entries if entry.get("name")
         ]
 
+    def _dedupe_names(self, names: List[str]) -> List[str]:
+        """Deduplicate quest names while preserving order."""
+        seen: set[str] = set()
+        deduped: List[str] = []
+        for name in names:
+            if name not in seen:
+                seen.add(name)
+                deduped.append(name)
+        return deduped
+
+    def _dedupe_quest_records(self, records: List[QuestRecord]) -> List[QuestRecord]:
+        """Deduplicate quest records by name while preserving order."""
+        seen: set[str] = set()
+        deduped: List[QuestRecord] = []
+        for record in records:
+            name = str(record.get("name", ""))
+            if name and name not in seen:
+                seen.add(name)
+                deduped.append(record)
+        return deduped
+
     def get_all_series_subquest_names(
         self, series_name: str, recursive: bool = False, ordered: bool = False
     ) -> List[str]:
@@ -227,6 +248,8 @@ class DataManager(Manager):
                 subquests.extend(
                     self.get_all_series_subquest_names(quest["name"], recursive=True)
                 )
+
+        subquests = self._dedupe_names(subquests)
 
         if ordered:
             # Missing order_index values fall back to 0, and name keeps the order stable for ties.
@@ -265,6 +288,8 @@ class DataManager(Manager):
                         quest["name"], recursive=True, ordered=False
                     )
                 )
+
+        children = self._dedupe_quest_records(children)
 
         if ordered:
             children.sort(
