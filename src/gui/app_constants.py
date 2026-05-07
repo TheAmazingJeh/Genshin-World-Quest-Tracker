@@ -23,6 +23,7 @@ class UIText:
 class ConfigKey:
     """Configuration keys used by the UI."""
     COLOUR_THEME = "colourTheme"
+    LAST_VIEWED_REGION = "lastViewedRegion"
 
 
 class DefaultTheme:

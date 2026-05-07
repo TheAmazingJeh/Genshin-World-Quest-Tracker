@@ -2,7 +2,7 @@ from typing import Optional, Any
 from tkinter import Event, Toplevel, messagebox
 
 from src.gui.app_view import AppView
-from src.gui.app_constants import QuestType, UIText
+from src.gui.app_constants import ConfigKey, QuestType, UIText
 from src.manager.m_quest_data import DataManager
 from src.manager.m_config import ConfigManager
 from src.services.s_world_quest_actions import WorldQuestActions
@@ -55,7 +55,8 @@ class AppController:
     def initialize(self, regions: list[str]) -> None:
         """Initialize the controller and show the main window."""
         self.view.initialize(regions)
-        self.set_region(regions[0] if regions else None)
+        if not self._restore_last_viewed_region(regions):
+            self.set_region(regions[0] if regions else None)
         self.app.deiconify()
 
     def _ensure_data_ready(self) -> bool:
@@ -205,6 +206,7 @@ class AppController:
             self.app.region_path_bar.set_region(display_name)
 
         self.view.refresh_list(set_selected_first=True)
+        self._save_last_viewed_region()
 
     def _get_selected_name_and_type(self) -> tuple[Optional[str], Optional[str]]:
         """Return the currently selected quest name and type, if valid."""
@@ -212,6 +214,28 @@ class AppController:
         if not selected_name or not selected_type:
             return None, None
         return selected_name, selected_type
+
+    def _save_last_viewed_region(self) -> None:
+        """Persist the current viewed region to configuration."""
+        self.config_manager.set_config_value(
+            ConfigKey.LAST_VIEWED_REGION,
+            self.current_region or "",
+        )
+
+    def _restore_last_viewed_region(self, regions: list[str]) -> bool:
+        """Restore the previously viewed region from configuration."""
+        last_viewed_region = self.config_manager.get_config_value(
+            ConfigKey.LAST_VIEWED_REGION,
+            default="",
+        )
+        if not last_viewed_region:
+            return False
+
+        if last_viewed_region in regions:
+            self.set_region(last_viewed_region)
+            return True
+
+        return False
 
     def _refresh_list(self, set_selected_first: bool = False) -> None:
         """Refresh the listbox with the current UI state."""
@@ -223,6 +247,7 @@ class AppController:
         self.current_parent = None
         self.current_region = None
         self.app.region_path_bar.region_var.set(UIText.REGION_SELECTOR_PLACEHOLDER)
+        self._save_last_viewed_region()
         self._refresh_list(set_selected_first=False)
         self.app.listbox.set_selected_by_name(previous_container)
 

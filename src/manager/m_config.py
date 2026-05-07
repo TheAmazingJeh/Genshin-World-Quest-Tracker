@@ -19,7 +19,10 @@ class ConfigManager(Manager):
         self.config_dir = Path.cwd() if config_dir is None else Path(config_dir)
         self.file_path = self.config_dir / self.FILENAME_CONFIG
         
-        self.default_config = {"colourTheme": "dark"}
+        self.default_config = {
+            "colourTheme": "dark",
+            "lastViewedRegion": "",
+        }
         self.config: Dict[str, Any] = {}
         self.load_config()
 
