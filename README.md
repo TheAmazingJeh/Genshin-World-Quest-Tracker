@@ -1,23 +1,40 @@
 # Genshin World Quest Tracker
 
-A tool that can help you keep track of world quests in Genshin Impact. 
-It can:
-- Show world quests, and world quest series'.
-- Show world quest's rewards and steps.
-- Allow you to mark quests off as complete.
-- Download quests directly from Fandom.
+A simple Tkinter desktop tool for tracking Genshin Impact world quests.
+
+## Features
+
+- Browse world quests by **region** and **series**
+- Mark individual quests complete or incomplete
+- Open the selected quest's wiki page on **Fandom**
+- Download the latest world quest data from Fandom when needed
 
 ## Installation
 
-Download the most recent release from [here](https://github.com/TheAmazingJeh/Genshin-World-Quest-Tracker/releases/latest) and run it in its own folder.
+1. Clone or download the repository.
+2. Create and activate a Python virtual environment.
+3. Install dependencies:
 
-It is still possible to run the `.py` version as well if you have python. To do this, download the source code (.zip) from [here](https://github.com/TheAmazingJeh/Genshin-World-Quest-Tracker/releases/latest), extract it and run `pip install -r requirements.txt` in the unzipped file. You can then run `main.py`
+```bash
+pip install -r requirements.txt
+```
+
+4. Run the application:
+
+```bash
+python main.py
+```
+
+## Notes
+
+- The app stores runtime data in the `data/` folder and configuration in `config.json` next to `main.py`.
+- If the app starts without quest data, it will prompt to download it automatically.
 
 ## Credits
 
-- All quest information provided by [Genshin Impact Fandom](https://genshin-impact.fandom.com/wiki/Genshin_Impact)
+- Quest information sourced from [Genshin Impact Fandom](https://genshin-impact.fandom.com/wiki/Genshin_Impact)
 - Original game created by [Hoyoverse](https://www.hoyoverse.com/)
 
-
 ## Contributing
-Pull requests are welcome.
+
+Pull requests and bug reports are welcome.
