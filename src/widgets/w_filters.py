@@ -51,6 +51,9 @@ class QuestCompletionFilterWidget(Frame):
         self.filter_dropdown.bind(
             "<<ComboboxSelected>>", lambda _event: self._on_selection_changed()
         )
+        self.filter_dropdown.bind(
+            "<Return>", lambda _event: self._on_selection_changed()
+        )
 
     def _on_selection_changed(self) -> None:
         """Handle filter selection change."""
@@ -60,9 +63,17 @@ class QuestCompletionFilterWidget(Frame):
         """Get the currently selected filter value."""
         return self.filter_var.get()
 
+    def get_filter(self) -> str:
+        """Get the currently selected filter value."""
+        return self.get_selected_filter()
+
     def set_filter(self, filter_value: str) -> None:
         """Set the filter to a specific value."""
         self.filter_var.set(filter_value)
+
+    @property
+    def current_combobox(self):
+        return self.filter_dropdown
 
     @property
     def focus_widget(self):

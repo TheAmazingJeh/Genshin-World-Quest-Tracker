@@ -48,6 +48,9 @@ class RegionPathBar(Frame):
         self.region_dropdown.bind(
             "<<ComboboxSelected>>", lambda _event: on_region_selected()
         )
+        self.region_dropdown.bind(
+            "<Return>", lambda _event: on_region_selected()
+        )
 
         self.path_var = StringVar(value="/")
         self.path_header = Label(self, textvariable=self.path_var, style=style_name)
@@ -58,6 +61,13 @@ class RegionPathBar(Frame):
             self.region_var.set("<Select Region>")
         else:
             self.region_var.set(region_name)
+
+    def get_region(self) -> str:
+        return self.region_var.get()
+
+    @property
+    def current_combobox(self):
+        return self.region_dropdown
 
     def set_path(self, path_parts: list[str]) -> None:
         self.path_var.set("> " + " > ".join(path_parts) if path_parts else " ")
