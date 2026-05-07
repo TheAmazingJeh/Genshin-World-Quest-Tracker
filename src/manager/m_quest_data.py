@@ -22,11 +22,11 @@ class DataManager(Manager):
         data_dir: Optional[Path] = None,
         allow_missing_world_quest_data: bool = False,
     ):
-        """Initialize with a path to the data directory.
+        """Initialize the data manager.
 
         Args:
-            data_dir: Path to directory containing quest JSON files and completion file.
-            config_dir: Path to directory containing configuration files.
+            data_dir: Path to the directory containing quest JSON files.
+            allow_missing_world_quest_data: Whether to allow startup when world quest data is missing.
 
         The path is stored as a pathlib.Path.
         """

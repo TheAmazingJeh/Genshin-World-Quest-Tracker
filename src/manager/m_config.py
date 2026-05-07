@@ -9,11 +9,10 @@ class ConfigManager(Manager):
     FILENAME_CONFIG = "config.json"
 
     def __init__(self, config_dir: Optional[Path] = None):
-        """Initialize with a path to the data directory.
+        """Initialize the configuration manager.
 
         Args:
-            data_dir: Path to directory containing quest JSON files and completion file.
-            config_dir: Path to directory containing configuration files.
+            config_dir: Path to the directory containing the configuration file.
 
         The path is stored as a pathlib.Path.
         """

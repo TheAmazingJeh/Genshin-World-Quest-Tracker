@@ -21,7 +21,10 @@ FILTER_MAP = {
 
 
 class WorldQuestCompletion:
+    """Service for computing and updating world quest completion state."""
+
     def __init__(self, data_manager: DataManager):
+        """Initialize the completion service with a data manager."""
         self.data_manager = data_manager
 
     # region Quest Completion Management
@@ -115,6 +118,7 @@ class WorldQuestCompletion:
         parent_name: str,
         completion_filter: Optional[QuestCompletionState] = None,
     ) -> List[QuestDisplayRecord]:
+        """Return data for a series' child quests, applying the selected completion filter."""
         children = self.data_manager.get_series_subquest_data(
             parent_name, recursive=False, ordered=True
         )

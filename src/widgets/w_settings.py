@@ -95,10 +95,12 @@ class SettingsDialog(Toplevel):
         """Initialize the settings dialog.
 
         Args:
-            parent: Parent window
-            current_theme: Current theme name ('dark' or 'light')
-            theme_colors: Dict of current theme colors
-            on_theme_changed: Callback when theme is changed
+            parent: Parent window.
+            theme_colors: Current theme color mapping.
+            config_manager: Configuration manager.
+            world_quest_updater: World quest updater service.
+            data_manager: Data manager.
+            **kwargs: Additional Toplevel options.
         """
         super().__init__(parent, **kwargs)
 
