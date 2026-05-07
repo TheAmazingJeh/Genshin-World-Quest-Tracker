@@ -23,4 +23,4 @@ def download_and_parse_world_quest_list(
         wq_list = parse_world_quest_list(raw_html)
 
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(wq_list, f, indent=4)
+            json.dump(wq_list, f)
