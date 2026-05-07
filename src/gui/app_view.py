@@ -116,14 +116,14 @@ class AppView:
             theme_colors=self.app.theme_colors,
         )
 
-        self.app.quest_completion_filter = QuestCompletionFilterWidget(
-            self.app.top_bottom_bar,
-            on_filter_changed=self.controller.on_filter_changed,
-        )
-
         self.app.on_mark_toggle_complete_button = ToggleCompleteButton(
             self.app.top_bottom_bar,
             on_toggle=self.controller.on_mark_toggle,
+        )
+
+        self.app.quest_completion_filter = QuestCompletionFilterWidget(
+            self.app.top_bottom_bar,
+            on_filter_changed=self.controller.on_filter_changed,
         )
 
         self.app.open_button = OpenButton(
