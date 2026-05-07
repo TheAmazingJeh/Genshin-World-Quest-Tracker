@@ -36,16 +36,19 @@ class ConfigManager(Manager):
         self.save_json(self.file_path, self.config)
 
     def get_config_value(self, key: str, default: Any = None) -> Any:
-        """Get a configuration value from memory."""
-        return self.config.get(key, default)
+        """Get a configuration value from memory, falling back to defaults."""
+        return self.config.get(key, self.default_config.get(key, default))
 
     def set_config_value(self, key: str, value: Any) -> None:
         """Set a configuration value in memory and save it to the config file."""
-        if key not in self.config:
+        if key not in self.config and key not in self.default_config:
             raise KeyError(f"Config key '{key}' does not exist.")
-        if not isinstance(value, type(self.config[key])):
+
+        expected_type = type(self.default_config[key]) if key in self.default_config else type(self.config[key])
+
+        if not isinstance(value, expected_type):
             raise ValueError(
-                f"Config value for key '{key}' must be of type {type(self.config[key]).__name__}."
+                f"Config value for key '{key}' must be of type {expected_type.__name__}."
             )
 
         self.config[key] = value
