@@ -1,69 +1,16 @@
-from urllib.parse import unquote, urlparse
-
 from bs4 import BeautifulSoup
-from bs4.element import Tag
+
 from src.quest_types import QuestRecord
 
-REMOVE_QUEST_SUBSTRINGS = ("Chapter I",)
+REMOVE_QUEST_SUBSTRINGS = ("Chapter I", "Tea Party Re-Invitation")
+
+
+class ParseError(Exception):
+    """Used if there is an error parsing data"""
 
 
 def _remove_duplicates(entries: list[QuestRecord]) -> list[QuestRecord]:
     return list({frozenset(entry.items()): entry for entry in entries}.values())
-
-
-def _get_quest_name(quest_li: Tag) -> str:
-    # Prefer the quest name from the link URL so capitalization and spaces are preserved.
-    def _name_from_href(href: str) -> str | None:
-        if not href:
-            return None
-        path = urlparse(href).path
-        if not path:
-            return None
-        last_segment = path.rstrip("/").split("/")[-1]
-        if not last_segment:
-            return None
-        return unquote(last_segment).replace("_", " ")
-
-    if quest_link := quest_li.find("a", recursive=False):
-        quest_name = _name_from_href(quest_link.get("href", ""))
-        return quest_name or quest_link.get_text(strip=True)
-    if quest_link := quest_li.find("a"):
-        quest_name = _name_from_href(quest_link.get("href", ""))
-        return quest_name or quest_link.get_text(strip=True)
-    return quest_li.get_text(strip=True)
-
-
-def _parse_quest_list(
-    ul: Tag, parent_name: str, include_order_index: bool
-) -> list[QuestRecord]:
-    quests: list[QuestRecord] = []
-
-    for index, quest_li in enumerate(ul.find_all("li", recursive=False)):
-        nested_quest_list = quest_li.find("ul", recursive=False)
-        if nested_quest_list:
-            nested_quest_list.extract()
-
-        quest_name = _get_quest_name(quest_li)
-        quest_type = "series" if nested_quest_list else "single"
-
-        current: QuestRecord = {
-            "name": quest_name,
-            "type": quest_type,
-            "parent": parent_name,
-            "order_index": index if include_order_index else 0,
-        }
-        quests.append(current)
-
-        if nested_quest_list:
-            quests.extend(
-                _parse_quest_list(
-                    nested_quest_list,
-                    parent_name=quest_name,
-                    include_order_index=True,
-                )
-            )
-
-    return quests
 
 
 def _normalize_world_quests(world_quests: list[QuestRecord]) -> list[QuestRecord]:
@@ -82,55 +29,125 @@ def _normalize_world_quests(world_quests: list[QuestRecord]) -> list[QuestRecord
     return filtered_quests
 
 
-def _get_regions(html: BeautifulSoup) -> list[str]:
-    regions: list[str] = []
+def _get_regions(html: BeautifulSoup) -> dict[str, list[str]]:
+    regions: dict[str, list[str]] = {}
 
-    region_list = html.find("ul")
+    # #toc > ul
+    # document.querySelector("#toc > ul")
+
+    table_of_contents = html.find(id="toc")
+
+    if not table_of_contents:
+        raise ParseError("Region TOC not found")
+
+    region_list = table_of_contents.select_one("ul")
+
+    if not region_list:
+        raise ParseError("Region list not found")
+
     if region_list:
         for region in region_list.find_all("li", recursive=False):
-            if "toclevel-2" in region.get("class", []):  # pyright: ignore
-                continue
+            sub_regions = region.select("li")
 
-            if toc_number := region.find("span", class_="tocnumber"):
-                toc_number.decompose()
+            region_name = region.select_one("span.toctext")
 
-            for nested_ul in region.find_all("ul"):
-                nested_ul.decompose()
+            if not region_name:
+                raise ParseError("Region Name not found in contents")
 
-            regions.append(region.get_text(strip=True))
+            region_name = region_name.text
+            regions[region_name] = [region_name]
+
+            for sub_region in sub_regions:
+                sub_region_name = sub_region.select_one("span.toctext")
+
+                if not sub_region_name:
+                    raise ParseError("Subregion Name not found in contents")
+
+                sub_region_name = sub_region_name.text
+                regions[sub_region_name] = [region_name, sub_region_name]
 
     if "Adventure Rank Ascension" in regions:
-        regions.remove("Adventure Rank Ascension")
+        regions.pop("Adventure Rank Ascension")
 
     return regions
 
 
-def find_world_quests_for_region(region_name: str, html: BeautifulSoup) -> list[QuestRecord]:
-    region_header = html.find(
-        lambda tag: tag.name in ["h2", "h3"] and tag.get_text(strip=True) == region_name
-    )
+def find_world_quests_for_region(
+    region_name: str, region_path: list[str], html: BeautifulSoup
+) -> list[QuestRecord]:
 
-    if not region_header:
-        print(f"Region '{region_name}' not found in HTML.")
-        return []
+    region_quest_list: list[QuestRecord] = []
 
-    # Collect quests from ul siblings until the next h2 header marks a new region.
-    world_quests: list[QuestRecord] = []
-    for sibling in region_header.find_next_siblings():
-        if sibling.name == "h2":
-            break  # Stop if we reach the next region header
-        if sibling.name != "ul":
+    region_table = html.find(id=f"tpt-{region_name}")
+
+    if not region_table:
+        raise ParseError(f"Region table for {region_name} not found")
+
+    region_table_body = region_table.select_one("tbody")
+
+    if not region_table_body:
+        raise ParseError(f"Region table body for {region_name} not found")
+
+    parent_quest_path = [region_path[0]]
+    prev_indent_amount = 0
+    prev_quest_name = ""
+    # #tpt-Mondstadt > tbody
+
+    sort_index = 0
+
+    for table_row in region_table_body.select("tr"):
+        link = table_row.find("a")
+        if not link:
+            # Ignore as its not a quest entry
             continue
 
-        world_quests.extend(
-            _parse_quest_list(
-                sibling,
-                parent_name=region_name,
-                include_order_index=False,
-            )
-        )
+        # Get quest name
+        quest_name = link.get("title")
+        if not isinstance(quest_name, str) or not quest_name:
+            raise ParseError("Quest name not found in link")
 
-    return _normalize_world_quests(world_quests)
+        # Check if current entry has a checkbox (if so its markable) :TODO: actually do this
+        has_checkbox = bool(table_row.select_one("input"))
+
+        # Count internal td elements used for indentation
+        indent_amount = 0
+        for td in table_row.find_all("td"):
+            if not td.attrs and not td.get_text(strip=True) and not td.contents:
+                indent_amount += 1
+
+        if indent_amount == 0:
+            parent_quest_path = [region_path[0]]
+            # if quest_type == "series":
+            #     parent_quest_path.append(quest_name)
+        else:
+            # If the current indent is less than the previous indent, it means we are exiting a nested quest.
+            if indent_amount > prev_indent_amount:
+                parent_quest_path.append(prev_quest_name)
+                region_quest_list[-1]["type"] = "series"  # This is bad
+
+            elif indent_amount < prev_indent_amount:
+                for _ in range(prev_indent_amount - indent_amount):
+                    parent_quest_path.pop()
+
+            # If the next
+            # if quest_type == "series":
+            #     parent_quest_path.append(quest_name)
+
+        parent_name = parent_quest_path[-1]
+        prev_indent_amount = indent_amount
+        prev_quest_name = quest_name
+
+        current: QuestRecord = {
+            "name": quest_name,
+            "type": "single",
+            "parent": region_path[0] if indent_amount == 0 else parent_name,
+            "order_index": sort_index,
+        }
+
+        region_quest_list.append(current)
+        sort_index += 1
+
+    return _normalize_world_quests(region_quest_list)
 
 
 def parse_world_quest_list(raw_html: str) -> list[QuestRecord]:
@@ -139,16 +156,20 @@ def parse_world_quest_list(raw_html: str) -> list[QuestRecord]:
     html = BeautifulSoup(raw_html, "lxml")
     regions = _get_regions(html)
 
-    for index, region in enumerate(regions):
-        result.append(
-            {
-                "parent": None,
-                "name": region,
-                "type": "region",
-                "order_index": index,
-            }
-        )
-        world_quests = find_world_quests_for_region(region, html)
+    for index, (region, region_path) in enumerate(regions.items()):
+        if len(region_path) == 1:
+            result.append(
+                QuestRecord(
+                    {
+                        "parent": None,
+                        "name": region,
+                        "type": "region",
+                        "order_index": index,
+                    }
+                )
+            )
+
+        world_quests = find_world_quests_for_region(region, region_path, html)
         result.extend(world_quests)
 
     return _remove_duplicates(result)
