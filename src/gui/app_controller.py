@@ -332,12 +332,11 @@ class AppController:
         self.app.wait_window(dialog)
 
         if dialog.settings_changed():
-            messagebox.showinfo(
-                title="Restart Required",
-                message="Settings were saved. Please restart the program for changes to take effect.",
-                parent=self.app,
+            self.data_manager.reload_data()
+            self._refresh_list()
+            self.app.region_path_bar.region_dropdown["values"] = (
+                self.data_manager.get_regions()
             )
-            self.app.destroy()
 
     # ========== SEARCH & NAVIGATION ==========
 
